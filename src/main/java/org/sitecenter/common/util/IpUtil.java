@@ -1,5 +1,8 @@
 package org.sitecenter.common.util;
 
+import org.sitecenter.common.net.Cidr;
+import org.sitecenter.common.net.PrivateNetworkPolicy;
+
 import java.math.BigInteger;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -119,25 +122,18 @@ public class IpUtil {
         return reversedIp.toString();
     }
 
+    /**
+     * True when the dotted-quad IPv4 address is private, local, reserved or otherwise non-public
+     * (see {@link PrivateNetworkPolicy}). Strict parsing, no DNS; invalid input returns false.
+     */
     public static boolean ipv4IsPrivateRange(String ip) {
-        Long ipLong = ipV4ToLong(ip);
-        if (ipLong == null) return false;
-
-        if (ipLong >= 2130706432 && ipLong <=2147483647)
-            return true;
-        else if (ipLong >= 2851995648L && ipLong <= 2852061183L)
-            return true;
-        else if (ipLong >= 3758096384L && ipLong <= 4026531839L)
-            return true;
-        else if (ipLong >= 3221225472L && ipLong <= 3221225727L)
-            return true;
-
+        byte[] bytes = ip == null ? null : Cidr.parseDottedQuad(ip.trim());
+        if (bytes == null) return false;
         try {
-            return InetAddress.getByName(ip).isSiteLocalAddress();
+            return PrivateNetworkPolicy.isBlocked(InetAddress.getByAddress(bytes));
         } catch (UnknownHostException e) {
-            // ignore
+            return false;
         }
-        return false;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

@@ -44,7 +44,20 @@ class IpUtilTest {
 
         assertFalse(IpUtil.ipv4IsPrivateRange("1.1.1.1"));
         assertFalse(IpUtil.ipv4IsPrivateRange("8.8.8.8"));
-        assertFalse(IpUtil.ipv4IsPrivateRange("253.8.8.8"));
+        // 240.0.0.0/4 (reserved, incl. 255.255.255.255) is blocked by PrivateNetworkPolicy; previously 253.8.8.8 was "public"
+        assert(IpUtil.ipv4IsPrivateRange("253.8.8.8"));
+        assert(IpUtil.ipv4IsPrivateRange("255.255.255.255"));
+        // ranges added by PrivateNetworkPolicy (CGNAT, benchmarking, TEST-NETs, 0/8)
+        assert(IpUtil.ipv4IsPrivateRange("100.64.0.1"));
+        assert(IpUtil.ipv4IsPrivateRange("198.18.0.1"));
+        assert(IpUtil.ipv4IsPrivateRange("203.0.113.5"));
+        assert(IpUtil.ipv4IsPrivateRange("0.0.0.0"));
+        assertFalse(IpUtil.ipv4IsPrivateRange("100.63.255.255"));
+        // invalid input: false, no exception, no DNS
+        assertFalse(IpUtil.ipv4IsPrivateRange("not-an-ip"));
+        assertFalse(IpUtil.ipv4IsPrivateRange("127.1"));
+        assertFalse(IpUtil.ipv4IsPrivateRange("256.0.0.1"));
+        assertFalse(IpUtil.ipv4IsPrivateRange(null));
     }
     @Test
     void ipToLong() {

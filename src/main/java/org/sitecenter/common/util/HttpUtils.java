@@ -13,8 +13,7 @@ import java.nio.file.Paths;
 public class HttpUtils {
 
     public static byte[] download(String url) throws IOException {
-        URL urlObj = new URL(url);
-        try (BufferedInputStream in = new BufferedInputStream(urlObj.openStream());
+        try (BufferedInputStream in = new BufferedInputStream(HttpDownloader.openGuarded(url).getInputStream());
              ByteArrayOutputStream baStream = new ByteArrayOutputStream()) {
             byte dataBuffer[] = new byte[1024];
             int bytesRead;

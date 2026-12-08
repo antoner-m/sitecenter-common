@@ -49,7 +49,7 @@ public class HttpDownloaderMimic {
     public static HttpDownloadResponse download(String url, int connectTimeoutSeconds,
                                                 int readTimeoutSeconds, Map<String, String> customHeaders) throws IOException {
 
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection connection = HttpDownloader.openGuarded(url);
         try {
             connection.setRequestMethod("GET");
             connection.setConnectTimeout(connectTimeoutSeconds * 1000);

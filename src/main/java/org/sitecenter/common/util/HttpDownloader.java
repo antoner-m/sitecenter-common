@@ -6,7 +6,11 @@ import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import org.sitecenter.common.net.GuardProxy;
+import org.sitecenter.common.net.GuardedConnect;
+
 import java.net.HttpURLConnection;
+import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.List;
@@ -25,12 +29,28 @@ public class HttpDownloader {
         return sanitizedMap;
     }
 
+    /**
+     * Opens an HTTP(S) connection that is routed through the SSRF guard ({@link GuardProxy}): the target address is
+     * checked after DNS resolution and pinned, and every redirect hop is a new, separately checked connection.
+     * The first hop is also pre-checked here so callers get {@link org.sitecenter.common.net.BlockedAddressException}
+     * or {@link java.net.UnknownHostException} directly. Only http/https URLs are accepted.
+     */
+    static HttpURLConnection openGuarded(String url) throws IOException {
+        URL u = new URL(url);
+        String protocol = u.getProtocol();
+        if (!"http".equalsIgnoreCase(protocol) && !"https".equalsIgnoreCase(protocol)) {
+            throw new MalformedURLException("Only http and https URLs are supported: " + protocol);
+        }
+        GuardedConnect.resolveAllowed(u.getHost());
+        return (HttpURLConnection) u.openConnection(GuardProxy.proxy());
+    }
+
     public static HttpDownloadResponse downloadWithHeaders(String url) throws IOException {
         return downloadWithHeaders(url, 10, 30);
     }
 
     public static HttpDownloadResponse downloadWithHeaders(String url, int connectTimeoutSeconds, int readTimeoutSeconds) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection connection = openGuarded(url);
         try {
             connection.setRequestMethod("GET");
             connection.setConnectTimeout(connectTimeoutSeconds*1000); // timeout for connection
